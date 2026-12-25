@@ -7,8 +7,10 @@ import { pixelSize, toPng } from './export/png'
 import { toSvg } from './export/svg'
 import { loadFonts } from './fonts'
 import { cityName, countryName, searchCities, type City } from './places'
+import { examples } from './examples'
 import { compose, type Fonts } from './poster/compose'
 import { layouts, palettes, sizes, typefaces, type PosterOptions } from './poster/options'
+import { decodePoster, encodePoster, sanitize } from './share'
 
 const storageKey = 'o-anin-gogu'
 const today = new Date()
@@ -29,6 +31,7 @@ const defaults: PosterOptions = {
   size: '30x40',
   lines: true,
   names: false,
+  starNames: false,
   dust: true,
   planets: true,
   bleed: false,
@@ -36,19 +39,22 @@ const defaults: PosterOptions = {
 }
 
 function restore(): PosterOptions {
+  const shared = /^#p=(.+)$/.exec(location.hash)
+  const poster = shared && decodePoster(shared[1], defaults)
+  if (poster) return poster
   try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) ?? '{}')
-    const merged: Record<string, unknown> = { ...defaults }
-    for (const [key, value] of Object.entries(defaults)) {
-      if (typeof saved[key] === typeof value) merged[key] = saved[key]
-    }
-    const result = merged as PosterOptions
-    if (!layouts.includes(result.layout)) result.layout = defaults.layout
-    if (!typefaces.includes(result.typeface)) result.typeface = defaults.typeface
-    if (result.language !== 'en') result.language = 'tr'
-    return result
+    return sanitize(JSON.parse(localStorage.getItem(storageKey) ?? '{}'), defaults)
   } catch {
     return { ...defaults }
+  }
+}
+
+function remember() {
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search)
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(state))
+  } catch {
+    return
   }
 }
 
@@ -56,6 +62,8 @@ const state = restore()
 const app = document.querySelector<HTMLElement>('#app')!
 let fonts: Fonts | undefined
 let frame = 0
+let thumbs = 0
+let previous: PosterOptions | undefined
 
 const escape = (value: string) =>
   value.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
@@ -63,7 +71,7 @@ const find = <T extends HTMLElement>(selector: string) => app.querySelector<T>(s
 
 const radio = (name: string, value: string | number, checked: boolean, body: string, extra = '') =>
   `<label class="pick ${extra}"><input type="radio" name="${name}" value="${value}"${checked ? ' checked' : ''}><span>${body}</span></label>`
-const check = (name: 'lines' | 'names' | 'dust' | 'planets' | 'bleed', label: string, help = '') =>
+const check = (name: 'lines' | 'names' | 'starNames' | 'dust' | 'planets' | 'bleed', label: string, help = '') =>
   `<label class="check"><input type="checkbox" name="${name}"${state[name] ? ' checked' : ''}${help ? ` aria-describedby="${help}"` : ''}><span>${label}</span></label>`
 
 function page() {
@@ -75,6 +83,9 @@ function page() {
       <header>
         <div class="brand"><h1>${t.name}</h1><button type="button" class="quiet" id="language" lang="${state.language === 'tr' ? 'en' : 'tr'}">${t.other}</button></div>
         <p>${t.intro}</p>
+        <div class="examples"><h2 id="examples">${t.examples}</h2><ul aria-labelledby="examples">${examples
+          .map((e, i) => `<li><button type="button" class="quiet" data-example="${i}">${e.name[state.language]}</button></li>`)
+          .join('')}</ul><button type="button" id="undo"${previous ? '' : ' hidden'}>${t.undo}</button></div>
       </header>
       <section>
         <h2>${t.moment}</h2>
@@ -82,6 +93,7 @@ function page() {
           <label class="field"><span>${t.date}</span><input type="date" name="date" min="1850-01-01" max="2100-12-31" required value="${escape(state.date)}"></label>
           <label class="field"><span>${t.time}</span><input type="time" name="time" required value="${escape(state.time)}"></label>
         </div>
+        <label class="field"><span>${t.scrub}</span><input type="range" id="scrub" min="0" max="1435" step="5"></label>
         <div class="field search">
           <label for="place">${t.place}</label>
           <input id="place" name="search" value="${escape(state.place)}" placeholder="${t.placeHint}" role="combobox" aria-expanded="false" aria-controls="cities" aria-autocomplete="list" maxlength="80">
@@ -116,18 +128,18 @@ function page() {
         <fieldset><legend>${t.typeface}</legend><div class="row three">${typefaces
           .map((id) => radio('typeface', id, state.typeface === id, t[id], `face-${id}`))
           .join('')}</div></fieldset>
-        <fieldset><legend>${t.show}</legend>${check('lines', t.lines)}${check('names', t.names)}${check('dust', t.dust)}${check('planets', t.planets)}</fieldset>
+        <fieldset><legend>${t.show}</legend>${check('lines', t.lines)}${check('names', t.names)}${check('starNames', t.starNames)}${check('dust', t.dust)}${check('planets', t.planets)}</fieldset>
       </section>
       <section>
         <h2>${t.print}</h2>
         <fieldset><legend>${t.size}</legend><div class="row three">${sizes
-          .map((s) => radio('size', s.id, state.size === s.id, s.label))
+          .map((s) => radio('size', s.id, state.size === s.id, s.id === 'telefon' ? t.phone : s.label))
           .join('')}</div></fieldset>
-        ${check('bleed', t.bleed, 'bleed-help')}
-        <p class="hint" id="bleed-help">${t.bleedHint}</p>
+        <div id="bleed">${check('bleed', t.bleed, 'bleed-help')}
+        <p class="hint" id="bleed-help">${t.bleedHint}</p></div>
       </section>
       <footer>
-        <div class="pair"><button type="button" class="primary" id="pdf">${t.pdf}</button><button type="button" id="png">${t.png}</button></div>
+        <div class="row three"><button type="button" class="primary" id="pdf">${t.pdf}</button><button type="button" id="png">${t.png}</button><button type="button" id="share">${t.share}</button></div>
         <p class="hint" id="files" role="status"></p>
       </footer>
       <p class="credits">${t.credits}</p>
@@ -168,12 +180,18 @@ function draw() {
   status.classList.toggle('error', Boolean(issue))
   for (const id of ['#pdf', '#png']) find<HTMLButtonElement>(id).disabled = Boolean(issue) || !fonts
   find('#facing').hidden = state.layout !== 'ufuk'
+  find('#bleed').hidden = state.size === 'telefon'
+  find<HTMLButtonElement>('#share').disabled = Boolean(issue)
   const palette = palettes.find((p) => p.id === state.palette) ?? palettes[0]
   document.documentElement.style.setProperty('--wall', palette.wall)
   if (issue) {
     status.textContent = issue
     return
   }
+  const [hour, minute] = state.time.split(':').map(Number)
+  const scrub = find<HTMLInputElement>('#scrub')
+  scrub.value = String(hour * 60 + minute)
+  scrub.setAttribute('aria-valuetext', state.time)
   const { zone, utc } = moment()
   const sunUp = bodyPosition('Sun', utc, state).altitude > 0
   status.textContent = `${t.zone(zone, offsetLabel(zoneOffset(utc.getTime(), zone)))}.${sunUp ? ` ${t.day}` : ''}`
@@ -183,18 +201,50 @@ function draw() {
   poster.innerHTML = toSvg(scene)
   poster.style.setProperty('--ratio', String(scene.width / scene.height))
   poster.setAttribute('aria-label', `${t.preview}: ${state.title}, ${state.date} ${state.time}, ${state.place}`)
+  clearTimeout(thumbs)
+  thumbs = window.setTimeout(drawThumbs, 180, utc)
+  const [w, h] = pixelSize(scene)
+  find('#files').textContent = state.size === 'telefon' ? t.phoneFiles : t.files(w, h)
+  find('#files').classList.remove('error')
+}
+
+function drawThumbs(utc: Date) {
+  if (!fonts) return
   for (const thumb of app.querySelectorAll<HTMLElement>('.thumb')) {
     const layout = thumb.dataset.layout as PosterOptions['layout']
-    thumb.innerHTML = toSvg(compose({ ...state, layout, names: false }, utc, fonts, false))
+    thumb.innerHTML = toSvg(compose({ ...state, layout, size: '30x40' }, utc, fonts, false))
   }
-  const [w, h] = pixelSize(scene)
-  find('#files').textContent = t.files(w, h)
-  find('#files').classList.remove('error')
+}
+
+function showExample(index: number) {
+  const { name, place, note, options } = examples[index]
+  const language = state.language
+  previous ??= { ...state }
+  Object.assign(state, options, { title: name[language], place: place[language], note: note[language] })
+  page()
+  find(`[data-example="${index}"]`).focus()
+}
+
+async function share() {
+  const t = copy[state.language]
+  const status = find('#files')
+  const button = find('#share')
+  const hash = `#p=${encodePoster(state)}`
   try {
-    localStorage.setItem(storageKey, JSON.stringify(state))
+    await navigator.clipboard.writeText(location.origin + location.pathname + hash)
+    button.textContent = t.copied
+    status.textContent = t.shareHint
+    setTimeout(() => (button.textContent = copy[state.language].share), 2000)
   } catch {
-    return
+    history.replaceState(null, '', hash)
+    status.textContent = t.copyFailed
   }
+}
+
+function edited() {
+  previous = undefined
+  find('#undo').hidden = true
+  remember()
 }
 
 function setPlace(name: string, lat: number, lon: number) {
@@ -205,6 +255,7 @@ function setPlace(name: string, lat: number, lon: number) {
   find<HTMLInputElement>('[name=place]').value = name
   find<HTMLInputElement>('[name=lat]').value = String(lat)
   find<HTMLInputElement>('[name=lon]').value = String(lon)
+  edited()
   schedule()
 }
 
@@ -330,10 +381,19 @@ function bind() {
   form.addEventListener('submit', (event) => event.preventDefault())
   form.addEventListener('input', (event) => {
     const input = event.target as HTMLInputElement
+    if (input.id === 'scrub') {
+      const minutes = Number(input.value)
+      state.time = `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`
+      find<HTMLInputElement>('[name=time]').value = state.time
+      edited()
+      schedule()
+      return
+    }
     const key = input.name
     if (!(key in state)) return
     const value = input.type === 'checkbox' ? input.checked : typeof defaults[key as keyof PosterOptions] === 'number' ? (input.value === '' ? NaN : Number(input.value)) : input.value
     Object.assign(state, { [key]: value })
+    edited()
     if (key === 'place') find<HTMLInputElement>('#place').value = state.place
     schedule()
   })
@@ -341,11 +401,21 @@ function bind() {
     const wasDefault = state.title === copy[state.language].defaultTitle
     state.language = state.language === 'tr' ? 'en' : 'tr'
     if (wasDefault) state.title = copy[state.language].defaultTitle
+    remember()
     page()
     find('#language').focus()
   })
   find('#pdf').addEventListener('click', () => download('pdf'))
   find('#png').addEventListener('click', () => download('png'))
+  find('#share').addEventListener('click', share)
+  app.querySelectorAll<HTMLElement>('[data-example]').forEach((button) =>
+    button.addEventListener('click', () => showExample(Number(button.dataset.example))),
+  )
+  find('#undo').addEventListener('click', () => {
+    Object.assign(state, previous)
+    previous = undefined
+    page()
+  })
   bindSearch()
 }
 
@@ -360,3 +430,8 @@ loadFonts().then(
     find('#poster').classList.add('failed')
   },
 )
+window.addEventListener('hashchange', () => {
+  Object.assign(state, restore())
+  previous = undefined
+  page()
+})

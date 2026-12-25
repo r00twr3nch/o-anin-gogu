@@ -7,11 +7,14 @@ Bir doğumun, düğünün ya da ilk buluşmanın tarihini ve yerini girin; o and
 ## Neler var
 
 - **Üç düzen.** Kubbe klasik yuvarlak haritadır. Ufuk, seçilen yöne bakan kişinin gördüğü gökyüzünü çizer. Taşkın sayfayı kenardan kenara kaplar.
-- **Altı renk, üç başlık yazısı, altı baskı boyutu.** A4, A3, 30 × 40, 50 × 70, 8 × 10 inç, 18 × 24 inç.
+- **Altı renk, üç başlık yazısı, altı baskı boyutu.** A4, A3, 30 × 40, 50 × 70, 8 × 10 inç, 18 × 24 inç. Ayrıca 1080 × 2400 telefon duvar kâğıdı.
+- **Saat kaydırıcısı.** Gökyüzü saatle birlikte döner.
+- **Paylaşım bağlantısı.** Posterin tamamı bağlantının içindedir; açan kişi aynı posteri görür.
+- **Örnek anlar.** Cumhuriyet'in ilanı, Ay'a ilk adım, 1999 Güneş tutulması.
 - **Gerçek gökyüzü.** 5.044 yıldız, 88 takımyıldız, Samanyolu, Güneş, Ay (evresiyle) ve beş gezegen o ana ve yere göre hesaplanır.
 - **Doğru saat.** Saat dilimi yerden bulunur, geçmişteki yaz saati uygulamaları hesaba katılır.
 - **Baskı çıktısı.** Vektör PDF (yazılar eğriye çevrili, isteğe bağlı 3 mm kesim payı) ve 300 dpi PNG.
-- **Gizlilik.** Sunucu yoktur; girilen bilgiler tarayıcıda kalır.
+- **Gizlilik.** Sunucu yoktur; siz bağlantı paylaşmadıkça girilen bilgiler tarayıcıda kalır.
 - Türkçe ve İngilizce.
 
 ## Çalıştırma
@@ -25,7 +28,8 @@ npm run dev
 | --- | --- |
 | `npm test` | Gökyüzü, saat, düzen ve PDF testleri |
 | `npm run build` | `dist/` klasörüne yayın sürümü |
-| `npm run data` | `src/data` dosyalarını yeniden üretir, birkaç dakika sürer |
+| `npm run data` | Yıldız, takımyıldız ve şehir verisini yeniden üretir |
+| `npm run data:samanyolu` | Samanyolu noktalarını yeniden üretir, birkaç dakika sürer |
 
 ## Yapı
 

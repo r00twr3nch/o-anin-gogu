@@ -1,6 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { geoContains } from 'd3-geo'
 
 const require = createRequire(import.meta.url)
 const source = (name) =>
@@ -34,23 +33,19 @@ for (const f of source('constellations.lines.json').features) {
 }
 save('constellations.json', [...constellations.values()])
 
-let state = 20260101
-const random = () => {
-  state = (state + 0x6d2b79f5) | 0
-  let t = Math.imul(state ^ (state >>> 15), 1 | state)
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-}
-const levels = source('mw.json').features
-const density = [0.08, 0.2, 0.4, 0.68, 1]
-const dots = []
-for (let i = 0; i < 520000; i++) {
-  const point = [random() * 360 - 180, (Math.asin(random() * 2 - 1) * 180) / Math.PI]
-  let level = 0
-  while (level < levels.length && geoContains(levels[level], point)) level++
-  if (level > 0 && random() < density[level - 1]) dots.push([round(point[0], 2), round(point[1], 2)])
-}
-save('milkyway.json', dots)
+const starNames = source('starnames.json')
+save(
+  'starnames.json',
+  source('stars.6.json')
+    .features.filter((f) => f.properties.mag <= 2.1 && starNames[f.id]?.name)
+    .sort((x, y) => x.properties.mag - y.properties.mag)
+    .map((f) => [
+      round(f.geometry.coordinates[0], 3),
+      round(f.geometry.coordinates[1], 3),
+      starNames[f.id].name,
+      f.properties.mag,
+    ]),
+)
 
 const spelling = { Istanbul: 'İstanbul', Umraniye: 'Ümraniye', Batikent: 'Batıkent' }
 const cities = require('all-the-cities')
@@ -65,4 +60,4 @@ const cities = require('all-the-cities')
   ])
 save('cities.json', cities)
 
-console.log({ dots: dots.length, cities: cities.length, constellations: constellations.size })
+console.log({ cities: cities.length, constellations: constellations.size })

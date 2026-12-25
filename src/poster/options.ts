@@ -28,6 +28,7 @@ export const sizes = [
   { id: '50x70', label: '50 × 70', detail: '50 × 70 cm', width: 500, height: 700 },
   { id: '8x10', label: '8 × 10 inç', detail: '20,3 × 25,4 cm', width: 203.2, height: 254 },
   { id: '18x24', label: '18 × 24 inç', detail: '45,7 × 61 cm', width: 457.2, height: 609.6 },
+  { id: 'telefon', label: 'Telefon', detail: '1080 × 2400 piksel', width: 91.44, height: 203.2 },
 ]
 
 export const layouts = ['kubbe', 'ufuk', 'taskin'] as const
@@ -51,6 +52,7 @@ export type PosterOptions = {
   size: string
   lines: boolean
   names: boolean
+  starNames: boolean
   dust: boolean
   planets: boolean
   bleed: boolean

@@ -1,6 +1,7 @@
 import type { Font } from 'opentype.js'
 import constellationData from '../data/constellations.json'
 import dustData from '../data/milkyway.json'
+import starNameData from '../data/starnames.json'
 import starData from '../data/stars.json'
 import {
   clipToHorizon,
@@ -34,6 +35,9 @@ type Constellation = {
 
 const stars = starData as number[][]
 const dust = dustData as number[][]
+const namedStars = (starNameData as unknown as [number, number, string, number][]).filter(
+  ([, , name], i) => i < 30 || name === 'Polaris',
+)
 const constellations = constellationData as Constellation[]
 
 export type Fonts = Record<Typeface | 'metin', Font>
@@ -138,7 +142,8 @@ function textBlock(
 export function compose(options: PosterOptions, utc: Date, fonts: Fonts, detailed = true): Scene {
   const palette = palettes.find((p) => p.id === options.palette) ?? palettes[0]
   const { width: W, height: H } = sizes.find((s) => s.id === options.size) ?? sizes[0]
-  const bleed = options.bleed ? 3 : 0
+  const phone = options.size === 'telefon'
+  const bleed = options.bleed && !phone ? 3 : 0
   const language = options.language
   const place = { lat: options.lat, lon: options.lon }
   const u = Math.min(W, H / 1.34)
@@ -153,7 +158,7 @@ export function compose(options: PosterOptions, utc: Date, fonts: Fonts, detaile
   const page: Rect = { x: -bleed, y: -bleed, w: W + 2 * bleed, h: H + 2 * bleed }
   const ring = u * 0.034
   const R = dome ? Math.min((W - 2 * margin) / 2 - ring, H * 0.335) : 0
-  const center: Point = dome ? [W / 2, margin + ring + R] : [W / 2, H / 2]
+  const center: Point = dome ? [W / 2, margin + ring + R + Math.max(0, H - 1.45 * W) * 0.5] : [W / 2, H / 2]
   const ground = H * 0.65
   const dip = 14
   const scale = dome ? R / 2 : horizon ? W / 2 / 1.12 : Math.hypot(W / 2 + bleed, H / 2 + bleed) / 2
@@ -186,6 +191,7 @@ export function compose(options: PosterOptions, utc: Date, fonts: Fonts, detaile
   })
   if (dome) shapes.push({ kind: 'path', commands: circle(...center, R), fill: palette.sky })
 
+  const textBlocks = [...blocked]
   const visible = (p: Point | null, r = 0): p is Point =>
     p !== null &&
     contains(page, p, r) &&
@@ -198,6 +204,9 @@ export function compose(options: PosterOptions, utc: Date, fonts: Fonts, detaile
     const p = project(v)
     return visible(p, r) ? p : null
   }
+
+  const starRadius = (mag: number) =>
+    u * (dome ? 0.00068 : 0.00088) * 1.37 ** (6 - mag) * (detailed ? 1 : 1.8)
 
   const labels: Shape[] = []
   const labelSize = small * 0.62
@@ -216,12 +225,13 @@ export function compose(options: PosterOptions, utc: Date, fonts: Fonts, detaile
   const bodies: Shape[] = []
   if (options.planets) {
     const sun = bodyPosition('Sun', utc, place)
-    const all: PlanetName[] = ['Moon', 'Sun', ...planetNames]
+    const all: PlanetName[] = ['Sun', 'Moon', ...planetNames]
     for (const name of all) {
       const { at } = bodyPosition(name, utc, place)
       const r = u * (name === 'Moon' ? 0.0135 : name === 'Sun' ? 0.0125 : 0.0042)
-      const p = place2d(at, r)
-      if (!p) continue
+      const p = at[2] < 0 ? null : project(at)
+      if (!p || !contains(page, p, r) || textBlocks.some((rect) => contains(rect, p, r))) continue
+      if (dome && Math.hypot(p[0] - center[0], p[1] - center[1]) + r > R) continue
       if (name === 'Moon') {
         const near = at.map((value, i) => value + (sun.at[i] - value) * 0.02) as Vec
         const length = Math.hypot(...near)
@@ -244,6 +254,19 @@ export function compose(options: PosterOptions, utc: Date, fonts: Fonts, detaile
         if (!label(value, p[0] + reach + gap, y, palette.star)) label(value, p[0] - reach - gap - w, y, palette.star)
       }
       blocked.push({ x: p[0] - reach * 1.4, y: p[1] - reach * 1.4, w: reach * 2.8, h: reach * 2.8 })
+    }
+  }
+
+  if (options.starNames && detailed) {
+    for (const [ra, dec, name, mag] of namedStars) {
+      const p = place2d(toHorizon(ra, dec), starRadius(mag))
+      if (!p) continue
+      const value = name === 'Polaris' && language === 'tr' ? 'Kutup Yıldızı' : name
+      const gap = starRadius(mag) + labelSize * 0.7
+      const y = p[1] + labelSize * 0.32
+      if (!label(value, p[0] + gap, y, palette.star)) {
+        label(value, p[0] - gap - measure(fonts.metin, value, labelSize), y, palette.star)
+      }
     }
   }
 
@@ -295,7 +318,7 @@ export function compose(options: PosterOptions, utc: Date, fonts: Fonts, detaile
   const starDots: [number, number, number][] = []
   for (const [ra, dec, mag] of stars) {
     if (!detailed && mag > 4) continue
-    const r = u * (dome ? 0.00068 : 0.00088) * 1.37 ** (6 - mag) * (detailed ? 1 : 1.8)
+    const r = starRadius(mag)
     const p = place2d(toHorizon(ra, dec), r)
     if (p) starDots.push([p[0], p[1], r])
   }
