@@ -1,0 +1,31 @@
+{
+  "name": "o-anin-gogu",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "data": "node scripts/build-data.mjs"
+  },
+  "dependencies": {
+    "@expo-google-fonts/big-shoulders-display": "^0.2.3",
+    "@expo-google-fonts/familjen-grotesk": "^0.4.2",
+    "@expo-google-fonts/young-serif": "^0.4.0",
+    "@photostructure/tz-lookup": "^11.8.0",
+    "astronomy-engine": "^2.1.19",
+    "opentype.js": "^2.0.2",
+    "pdf-lib": "^1.17.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "all-the-cities": "^3.1.0",
+    "d3-celestial": "^0.7.35",
+    "d3-geo": "^3.1.2",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
