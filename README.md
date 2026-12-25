@@ -2,6 +2,8 @@
 
 Bir doğumun, düğünün ya da ilk buluşmanın tarihini ve yerini girin; o anda tepenizde duran gökyüzü baskıya hazır poster olarak çıksın.
 
+**Site:** https://r00twr3nch.github.io/o-anin-gogu/
+
 ![Üç poster düzeni: Kubbe, Ufuk ve Taşkın](docs/ornekler.png)
 
 ## Neler var
@@ -44,4 +46,4 @@ npm run dev
 
 ## Kaynaklar
 
-Yıldızlar, takımyıldızlar ve Samanyolu: [d3-celestial](https://github.com/ofrohn/d3-celestial) (BSD-3-Clause). Şehirler: [GeoNames](https://www.geonames.org) (CC BY 4.0), [all-the-cities](https://github.com/zeke/all-the-cities) üzerinden. Hesaplar: [Astronomy Engine](https://github.com/cosinekitty/astronomy) (MIT). Yazı tipleri: Young Serif, Familjen Grotesk, Big Shoulders Display (OFL). Paketlerle gelen lisans metinleri `public/lisanslar` klasöründedir; Astronomy Engine ve Big Shoulders Display paketleri metni içermez, yayından önce eklenmelidir.
+Yıldızlar, takımyıldızlar ve Samanyolu: [d3-celestial](https://github.com/ofrohn/d3-celestial) (BSD-3-Clause). Şehirler: [GeoNames](https://www.geonames.org) (CC BY 4.0), [all-the-cities](https://github.com/zeke/all-the-cities) üzerinden. Hesaplar: [Astronomy Engine](https://github.com/cosinekitty/astronomy) (MIT). Yazı tipleri: Young Serif, Familjen Grotesk, Big Shoulders Display (OFL). Lisans metinleri `public/lisanslar` klasöründedir.
